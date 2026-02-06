@@ -7,9 +7,17 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏃‍♀️</text></svg>">
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+      body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        -webkit-tap-highlight-color: transparent;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
       ::-webkit-scrollbar { display: none; }
       html { scrollbar-width: none; }
+      @media (hover: none) {
+        button, a { -webkit-touch-callout: none; }
+      }
     </style>
   </head>
   <body>

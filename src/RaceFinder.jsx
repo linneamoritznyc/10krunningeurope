@@ -1,5 +1,31 @@
 import { useState, useEffect, useRef } from "react";
 
+function useBreakpoint() {
+  const [width, setWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1024
+  );
+
+  useEffect(() => {
+    let raf;
+    const onResize = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setWidth(window.innerWidth));
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return {
+    isMobile: width < 480,
+    isTablet: width >= 480 && width < 768,
+    isDesktop: width >= 768,
+    width,
+  };
+}
+
 const RACES = [
   // FEBRUARY
   { id: "1", month: 2, name: "Seville 10K", city: "Seville", country: "Spain", date: "2026-02-15", fee: "€25", url: "https://www.zurichmaratonsevilla.es/en/", tags: ["flat", "city"] },
@@ -100,6 +126,7 @@ function getCurrentMonth() {
 }
 
 export default function RaceFinder() {
+  const { isMobile, isTablet, isDesktop } = useBreakpoint();
   const [starred, setStarred] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("starred-races") || "[]");
@@ -108,6 +135,7 @@ export default function RaceFinder() {
   const [showStarredOnly, setShowStarredOnly] = useState(false);
   const [activeMonth, setActiveMonth] = useState(getCurrentMonth());
   const sectionRefs = useRef({});
+  const px = isMobile ? 16 : isTablet ? 20 : 24;
 
   useEffect(() => {
     try {
@@ -169,14 +197,14 @@ export default function RaceFinder() {
     }}>
       {/* Header */}
       <div style={{
-        padding: "40px 24px 20px",
+        padding: `${isMobile ? 28 : 40}px ${px}px 20px`,
         maxWidth: 720,
         margin: "0 auto",
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
             <h1 style={{
-              fontSize: 32,
+              fontSize: isMobile ? 26 : 32,
               fontWeight: 700,
               letterSpacing: "-0.03em",
               margin: 0,
@@ -185,7 +213,7 @@ export default function RaceFinder() {
               10K RACES
             </h1>
             <p style={{
-              fontSize: 14,
+              fontSize: isMobile ? 12 : 14,
               color: "#888",
               margin: "6px 0 0",
               letterSpacing: "0.02em",
@@ -200,7 +228,7 @@ export default function RaceFinder() {
               color: showStarredOnly ? "#fff" : "#111",
               border: "1.5px solid #111",
               borderRadius: 20,
-              padding: "6px 14px",
+              padding: isMobile ? "8px 14px" : "6px 14px",
               fontSize: 13,
               fontWeight: 500,
               cursor: "pointer",
@@ -228,15 +256,16 @@ export default function RaceFinder() {
         <div style={{
           maxWidth: 720,
           margin: "0 auto",
-          padding: "0 24px",
+          padding: `0 ${px}px`,
           overflowX: "auto",
           WebkitOverflowScrolling: "touch",
           scrollbarWidth: "none",
         }}>
           <div style={{
             display: "flex",
-            gap: 4,
+            gap: isMobile ? 2 : 4,
             padding: "10px 0",
+            ...(isMobile ? { justifyContent: "space-between", width: "100%" } : {}),
           }}>
             {MONTHS.map((label, i) => {
               const month = i + 1;
@@ -249,8 +278,8 @@ export default function RaceFinder() {
                   key={month}
                   onClick={() => hasRaces && scrollToMonth(month)}
                   style={{
-                    padding: "6px 12px",
-                    fontSize: 12,
+                    padding: isMobile ? "8px 6px" : isTablet ? "8px 10px" : "6px 12px",
+                    fontSize: isMobile ? 11 : 12,
                     fontWeight: isActive ? 700 : 500,
                     letterSpacing: "0.06em",
                     background: isActive ? "#111" : "transparent",
@@ -260,8 +289,10 @@ export default function RaceFinder() {
                     cursor: hasRaces ? "pointer" : "default",
                     whiteSpace: "nowrap",
                     transition: "all 0.2s",
-                    flexShrink: 0,
+                    flexShrink: isMobile ? 0 : 0,
+                    flex: isMobile ? "1 1 0" : "none",
                     position: "relative",
+                    minWidth: 0,
                   }}
                 >
                   {label}
@@ -285,7 +316,7 @@ export default function RaceFinder() {
       </div>
 
       {/* Race sections */}
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "16px 24px 80px" }}>
+      <div style={{ maxWidth: 720, margin: "0 auto", padding: `16px ${px}px 80px` }}>
         {Array.from({ length: 12 }, (_, i) => i + 1).map(month => {
           const races = racesByMonth[month];
           if (races.length === 0 && showStarredOnly) return null;
@@ -301,14 +332,14 @@ export default function RaceFinder() {
               <div style={{
                 display: "flex",
                 alignItems: "baseline",
-                gap: 10,
-                marginBottom: 16,
+                gap: isMobile ? 8 : 10,
+                marginBottom: isMobile ? 12 : 16,
                 borderBottom: "2px solid #111",
                 paddingBottom: 8,
                 opacity: month < currentMonth ? 0.4 : 1,
               }}>
                 <span style={{
-                  fontSize: 42,
+                  fontSize: isMobile ? 32 : 42,
                   fontWeight: 800,
                   letterSpacing: "-0.04em",
                   lineHeight: 1,
@@ -317,7 +348,7 @@ export default function RaceFinder() {
                   {String(month).padStart(2, "0")}
                 </span>
                 <span style={{
-                  fontSize: 16,
+                  fontSize: isMobile ? 14 : 16,
                   fontWeight: 500,
                   color: "#666",
                   letterSpacing: "0.04em",
@@ -326,7 +357,7 @@ export default function RaceFinder() {
                   {MONTH_FULL[month - 1]}
                 </span>
                 <span style={{
-                  fontSize: 12,
+                  fontSize: isMobile ? 11 : 12,
                   color: "#AAA",
                   marginLeft: "auto",
                 }}>
@@ -363,7 +394,7 @@ export default function RaceFinder() {
                         <button
                           onClick={() => toggleStar(race.id)}
                           style={{
-                            width: 44,
+                            width: isMobile ? 40 : 44,
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -372,7 +403,7 @@ export default function RaceFinder() {
                             border: "none",
                             borderRight: "1px solid #E8E8E8",
                             cursor: "pointer",
-                            fontSize: 16,
+                            fontSize: isMobile ? 18 : 16,
                             flexShrink: 0,
                             transition: "all 0.15s",
                           }}
@@ -383,31 +414,34 @@ export default function RaceFinder() {
                         {/* Race info */}
                         <div style={{
                           flex: 1,
-                          padding: "14px 16px",
+                          padding: isMobile ? "12px 12px" : "14px 16px",
                           display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 12,
+                          flexDirection: isMobile ? "column" : "row",
+                          justifyContent: isMobile ? "flex-start" : "space-between",
+                          alignItems: isMobile ? "stretch" : "center",
+                          gap: isMobile ? 10 : 12,
                           minWidth: 0,
                         }}>
                           <div style={{ minWidth: 0 }}>
                             <div style={{
-                              fontSize: 15,
+                              fontSize: isMobile ? 14 : 15,
                               fontWeight: 600,
                               letterSpacing: "-0.01em",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
+                              ...(isMobile
+                                ? { wordBreak: "break-word" }
+                                : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
+                              ),
                             }}>
                               {race.name}
                             </div>
                             <div style={{
-                              fontSize: 13,
+                              fontSize: isMobile ? 12 : 13,
                               color: "#888",
-                              marginTop: 2,
+                              marginTop: 3,
                               display: "flex",
+                              flexWrap: "wrap",
                               alignItems: "center",
-                              gap: 6,
+                              gap: isMobile ? 4 : 6,
                             }}>
                               <span>{FLAG[race.country] || ""}</span>
                               <span>{race.city}, {race.country}</span>
@@ -425,7 +459,7 @@ export default function RaceFinder() {
                                 <span
                                   key={tag}
                                   style={{
-                                    fontSize: 10,
+                                    fontSize: isMobile ? 9 : 10,
                                     letterSpacing: "0.04em",
                                     textTransform: "uppercase",
                                     background: "#F3F3F3",
@@ -443,15 +477,27 @@ export default function RaceFinder() {
 
                           {/* Price + link */}
                           <div style={{
-                            textAlign: "right",
-                            flexShrink: 0,
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "flex-end",
-                            gap: 6,
+                            ...(isMobile
+                              ? {
+                                  display: "flex",
+                                  flexDirection: "row",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  borderTop: "1px solid #F0F0F0",
+                                  paddingTop: 10,
+                                }
+                              : {
+                                  textAlign: "right",
+                                  flexShrink: 0,
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  alignItems: "flex-end",
+                                  gap: 6,
+                                }
+                            ),
                           }}>
                             <span style={{
-                              fontSize: 14,
+                              fontSize: isMobile ? 15 : 14,
                               fontWeight: 700,
                               fontVariantNumeric: "tabular-nums",
                               letterSpacing: "-0.01em",
@@ -463,13 +509,13 @@ export default function RaceFinder() {
                               target="_blank"
                               rel="noopener noreferrer"
                               style={{
-                                fontSize: 11,
+                                fontSize: isMobile ? 12 : 11,
                                 fontWeight: 600,
                                 color: "#111",
                                 textDecoration: "none",
                                 border: "1px solid #DDD",
                                 borderRadius: 14,
-                                padding: "3px 10px",
+                                padding: isMobile ? "6px 14px" : "3px 10px",
                                 letterSpacing: "0.02em",
                                 transition: "all 0.15s",
                               }}
